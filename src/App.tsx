@@ -228,37 +228,42 @@ export default function App() {
           </AnimatePresence>
 
           {/* Top Academic Project Strip */}
-          <div className="border-b border-slate-200/80 dark:border-slate-800/90 bg-gradient-to-r from-[#7047EB]/10 via-[#3985FF]/8 to-[#50D9D0]/10 dark:from-[#151F38] dark:via-[#17213E] dark:to-[#151F38]">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2 text-xs sm:px-6 lg:px-8">
-              <span className="hidden md:inline font-display font-semibold tracking-wide text-[#7047EB] dark:text-[#C8B6FF] whitespace-nowrap">
-                INDIAN INSTITUTE OF INFORMATION TECHNOLOGY BHOPAL
-              </span>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-700 dark:text-slate-200">
-                <span className="whitespace-nowrap">
-                  <span className="text-slate-500 dark:text-slate-400">Student:</span>{' '}
-                  <strong className="font-semibold text-slate-950 dark:text-white">
+          <div className="relative border-b border-[#7047EB]/25 dark:border-[#7047EB]/35 bg-gradient-to-r from-[#EDE9FE] via-[#EFF6FF] to-[#ECFEFF] dark:from-[#141D3A] dark:via-[#1B234A] dark:to-[#11233A]">
+            <div className="h-[3px] w-full credit-animated-border" aria-hidden="true" />
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-4 py-2.5 sm:px-6 lg:px-8">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Student:
+                  </span>
+                  <strong className="font-display text-sm sm:text-[15px] font-bold tracking-tight text-[#10172A] dark:text-white bg-gradient-to-r from-[#7047EB]/18 via-[#3985FF]/15 to-[#50D9D0]/18 dark:from-[#7047EB]/45 dark:via-[#3985FF]/35 dark:to-[#50D9D0]/25 px-2.5 py-0.5 rounded-md border-b-2 border-[#7047EB] dark:border-[#50D9D0] shadow-xs">
                     Harshit Kumawat
                   </strong>
                 </span>
-                <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">
+                <span aria-hidden="true" className="text-slate-400 dark:text-slate-500">
                   ·
                 </span>
-                <span className="whitespace-nowrap">
-                  <span className="text-slate-500 dark:text-slate-400">Scholar No.:</span>{' '}
-                  <strong className="font-mono-tabular font-semibold text-[#7047EB] dark:text-[#C8B6FF]">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Scholar No.:
+                  </span>
+                  <strong className="font-mono-tabular text-sm sm:text-[15px] font-bold tracking-wide text-[#4C1D95] dark:text-[#50D9D0] bg-[#7047EB]/12 dark:bg-[#3985FF]/22 px-2.5 py-0.5 rounded-md border-b-2 border-[#3985FF] dark:border-[#C8B6FF] shadow-xs">
                     26U010139
                   </strong>
                 </span>
-                <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">
+                <span aria-hidden="true" className="text-slate-400 dark:text-slate-500">
                   ·
                 </span>
-                <span className="whitespace-nowrap">
-                  <span className="text-slate-500 dark:text-slate-400">Subject:</span>{' '}
-                  <strong className="font-mono-tabular font-semibold text-[#0E9488] dark:text-[#50D9D0]">
+                <span className="whitespace-nowrap text-xs">
+                  <span className="text-slate-600 dark:text-slate-400">Subject:</span>{' '}
+                  <strong className="font-mono-tabular font-semibold text-[#0F766E] dark:text-[#C8B6FF]">
                     FoCP (CSE-1003)
                   </strong>
                 </span>
               </div>
+              <span className="hidden lg:inline font-display text-xs font-semibold tracking-wide text-[#5B2FD6] dark:text-[#C8B6FF] whitespace-nowrap">
+                INDIAN INSTITUTE OF INFORMATION TECHNOLOGY BHOPAL
+              </span>
             </div>
           </div>
 
