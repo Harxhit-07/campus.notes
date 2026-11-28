@@ -1,0 +1,274 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Private student account profile containing PII isolated to the account owner.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "scholarNumber": { "type": "string", "minLength": 4, "maxLength": 30, "pattern": "^[A-Za-z0-9\\-]+$" },
+        "instituteEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "branch": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "semester": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "scholarNumber", "instituteEmail", "branch", "semester", "createdAt", "updatedAt"]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Public-safe student directory card with zero PII used for campus statistics and uploader attribution.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "scholarNumber": { "type": "string", "minLength": 4, "maxLength": 30, "pattern": "^[A-Za-z0-9\\-]+$" },
+        "branch": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "semester": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "scholarNumber", "branch", "semester", "createdAt", "updatedAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Academic study material PDF metadata uploaded by a verified student.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "branch": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "semester": {
+          "type": "string",
+          "enum": [
+            "First Semester",
+            "Second Semester",
+            "Third Semester",
+            "Fourth Semester",
+            "Fifth Semester",
+            "Sixth Semester",
+            "Seventh Semester",
+            "Eighth Semester"
+          ]
+        },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "tags": { "type": "array" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "fileSize": { "type": "number" },
+        "fileStorage": { "type": "string", "enum": ["firestore", "storage"] },
+        "fileUrl": { "type": "string", "minLength": 0, "maxLength": 2048 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "authorScholarNumber": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "downloadCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "branch",
+        "semester",
+        "subject",
+        "tags",
+        "fileName",
+        "fileSize",
+        "fileStorage",
+        "fileUrl",
+        "authorId",
+        "authorName",
+        "authorScholarNumber",
+        "downloadCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NoteFile": {
+      "title": "NoteFile",
+      "description": "Stored PDF payload for uploaded notes when persisted directly in Firestore.",
+      "type": "object",
+      "properties": {
+        "noteId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mimeType": { "type": "string", "enum": ["application/pdf"] },
+        "base64Data": { "type": "string", "minLength": 10, "maxLength": 900000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["noteId", "authorId", "mimeType", "base64Data", "createdAt"]
+    },
+    "LostItem": {
+      "title": "LostItem",
+      "description": "Report of a missing belonging on the IIIT Bhopal campus without exposing student PII.",
+      "type": "object",
+      "properties": {
+        "itemName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["Electronics", "Books & Notebooks", "ID Cards", "Wallets", "Keys", "Bags", "Clothing", "Other"]
+        },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "incidentDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "claimInfo": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["open", "recovered"] },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reporterName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "itemName",
+        "category",
+        "description",
+        "location",
+        "incidentDate",
+        "imageUrl",
+        "claimInfo",
+        "status",
+        "reporterId",
+        "reporterName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FoundItem": {
+      "title": "FoundItem",
+      "description": "Report of a found belonging on the IIIT Bhopal campus without exposing student PII.",
+      "type": "object",
+      "properties": {
+        "itemName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["Electronics", "Books & Notebooks", "ID Cards", "Wallets", "Keys", "Bags", "Clothing", "Other"]
+        },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "incidentDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 450000 },
+        "additionalInfo": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["open", "returned"] },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reporterName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "itemName",
+        "category",
+        "description",
+        "location",
+        "incidentDate",
+        "imageUrl",
+        "additionalInfo",
+        "status",
+        "reporterId",
+        "reporterName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Private student bookmark referencing a note document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "noteId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "noteTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "semester": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "noteId", "noteTitle", "subject", "semester", "createdAt"]
+    },
+    "ClaimRequest": {
+      "title": "ClaimRequest",
+      "description": "Authenticated in-app claim request between claimant and item reporter.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "itemType": { "type": "string", "enum": ["lost", "found"] },
+        "itemName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "claimantId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "claimantName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "claimantScholarNumber": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "proofMessage": { "type": "string", "minLength": 10, "maxLength": 800 },
+        "handoffLocation": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "itemId",
+        "itemType",
+        "itemName",
+        "ownerId",
+        "claimantId",
+        "claimantName",
+        "claimantScholarNumber",
+        "proofMessage",
+        "handoffLocation",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Private in-app notification for claim events.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "enum": ["claim_received", "claim_approved", "claim_rejected"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "read": { "type": "boolean" },
+        "relatedItemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "actorId", "type", "title", "message", "read", "relatedItemId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Private student account profiles isolated to the owner (contains institutional email)."
+    },
+    "/student_profiles/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Public-safe student directory records (no email or contact PII)."
+    },
+    "/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "Student-shared academic notes catalog."
+    },
+    "/note_files/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteFile" },
+      "description": "PDF file payloads associated with uploaded notes."
+    },
+    "/lost_items/{itemId}": {
+      "schema": { "$ref": "#/entities/LostItem" },
+      "description": "Campus lost item reports."
+    },
+    "/found_items/{itemId}": {
+      "schema": { "$ref": "#/entities/FoundItem" },
+      "description": "Campus found item reports."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Private per-student saved note bookmarks."
+    },
+    "/claim_requests/{claimId}": {
+      "schema": { "$ref": "#/entities/ClaimRequest" },
+      "description": "Authenticated in-app claim requests visible only to claimant and item reporter."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Private per-student notifications."
+    }
+  }
+}

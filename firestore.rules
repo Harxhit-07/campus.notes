@@ -1,0 +1,487 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 1 / Phase 4: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidSemester(sem) {
+      return sem in [
+        'First Semester',
+        'Second Semester',
+        'Third Semester',
+        'Fourth Semester',
+        'Fifth Semester',
+        'Sixth Semester',
+        'Seventh Semester',
+        'Eighth Semester'
+      ];
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Electronics',
+        'Books & Notebooks',
+        'ID Cards',
+        'Wallets',
+        'Keys',
+        'Bags',
+        'Clothing',
+        'Other'
+      ];
+    }
+
+    function isValidTagsList(tags) {
+      return tags is list
+        && tags.size() <= 8
+        && (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 32));
+    }
+
+    // --- Entity Validation Blueprints (Pillar 2: Anti-Update-Gap) ---
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'scholarNumber', 'instituteEmail', 'branch', 'semester', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'scholarNumber', 'instituteEmail', 'branch', 'semester', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.scholarNumber is string && data.scholarNumber.size() >= 4 && data.scholarNumber.size() <= 30
+        && data.scholarNumber.matches('^[A-Za-z0-9\\-]+$')
+        && data.instituteEmail is string && data.instituteEmail.size() >= 5 && data.instituteEmail.size() <= 160
+        && data.branch is string && data.branch.size() >= 2 && data.branch.size() <= 60
+        && data.semester is string && isValidSemester(data.semester)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'scholarNumber', 'branch', 'semester', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'scholarNumber', 'branch', 'semester', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.scholarNumber is string && data.scholarNumber.size() >= 4 && data.scholarNumber.size() <= 30
+        && data.scholarNumber.matches('^[A-Za-z0-9\\-]+$')
+        && data.branch is string && data.branch.size() >= 2 && data.branch.size() <= 60
+        && data.semester is string && isValidSemester(data.semester)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'branch', 'semester', 'subject', 'tags',
+          'fileName', 'fileSize', 'fileStorage', 'fileUrl',
+          'authorId', 'authorName', 'authorScholarNumber', 'downloadCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'branch', 'semester', 'subject', 'tags',
+          'fileName', 'fileSize', 'fileStorage', 'fileUrl',
+          'authorId', 'authorName', 'authorScholarNumber', 'downloadCount', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 1000
+        && data.branch is string && data.branch.size() >= 2 && data.branch.size() <= 60
+        && data.semester is string && isValidSemester(data.semester)
+        && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 100
+        && isValidTagsList(data.tags)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 10485760
+        && data.fileStorage in ['firestore', 'storage']
+        && data.fileUrl is string && data.fileUrl.size() <= 2048
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.authorScholarNumber is string && data.authorScholarNumber.size() >= 4 && data.authorScholarNumber.size() <= 30
+        && data.downloadCount is int && data.downloadCount >= 0 && data.downloadCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNoteFile(data) {
+      return data.keys().hasAll(['noteId', 'authorId', 'mimeType', 'base64Data', 'createdAt'])
+        && data.keys().hasOnly(['noteId', 'authorId', 'mimeType', 'base64Data', 'createdAt'])
+        && data.noteId is string && isValidId(data.noteId)
+        && data.authorId is string && data.authorId == request.auth.uid && isValidId(data.authorId)
+        && data.mimeType == 'application/pdf'
+        && data.base64Data is string && data.base64Data.size() >= 10 && data.base64Data.size() <= 900000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLostItem(data) {
+      return data.keys().hasAll([
+          'itemName', 'category', 'description', 'location', 'incidentDate',
+          'imageUrl', 'claimInfo', 'status', 'reporterId', 'reporterName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'itemName', 'category', 'description', 'location', 'incidentDate',
+          'imageUrl', 'claimInfo', 'status', 'reporterId', 'reporterName', 'createdAt', 'updatedAt'
+        ])
+        && data.itemName is string && data.itemName.size() >= 2 && data.itemName.size() <= 120
+        && data.category is string && isValidCategory(data.category)
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 1200
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 120
+        && data.incidentDate is string && data.incidentDate.size() >= 8 && data.incidentDate.size() <= 20
+        && data.imageUrl is string && data.imageUrl.size() <= 450000
+        && data.claimInfo is string && data.claimInfo.size() <= 300
+        && data.status in ['open', 'recovered']
+        && data.reporterId is string && isValidId(data.reporterId)
+        && data.reporterName is string && data.reporterName.size() >= 2 && data.reporterName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFoundItem(data) {
+      return data.keys().hasAll([
+          'itemName', 'category', 'description', 'location', 'incidentDate',
+          'imageUrl', 'additionalInfo', 'status', 'reporterId', 'reporterName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'itemName', 'category', 'description', 'location', 'incidentDate',
+          'imageUrl', 'additionalInfo', 'status', 'reporterId', 'reporterName', 'createdAt', 'updatedAt'
+        ])
+        && data.itemName is string && data.itemName.size() >= 2 && data.itemName.size() <= 120
+        && data.category is string && isValidCategory(data.category)
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 1200
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 120
+        && data.incidentDate is string && data.incidentDate.size() >= 8 && data.incidentDate.size() <= 20
+        && data.imageUrl is string && data.imageUrl.size() <= 450000
+        && data.additionalInfo is string && data.additionalInfo.size() <= 300
+        && data.status in ['open', 'returned']
+        && data.reporterId is string && isValidId(data.reporterId)
+        && data.reporterName is string && data.reporterName.size() >= 2 && data.reporterName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['userId', 'noteId', 'noteTitle', 'subject', 'semester', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'noteId', 'noteTitle', 'subject', 'semester', 'createdAt'])
+        && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+        && data.noteId is string && isValidId(data.noteId)
+        && data.noteTitle is string && data.noteTitle.size() >= 1 && data.noteTitle.size() <= 120
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100
+        && data.semester is string && isValidSemester(data.semester)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidClaimRequest(data) {
+      return data.keys().hasAll([
+          'itemId', 'itemType', 'itemName', 'ownerId', 'claimantId',
+          'claimantName', 'claimantScholarNumber', 'proofMessage', 'handoffLocation',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'itemId', 'itemType', 'itemName', 'ownerId', 'claimantId',
+          'claimantName', 'claimantScholarNumber', 'proofMessage', 'handoffLocation',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.itemId is string && isValidId(data.itemId)
+        && data.itemType in ['lost', 'found']
+        && data.itemName is string && data.itemName.size() >= 2 && data.itemName.size() <= 120
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.claimantId is string && isValidId(data.claimantId)
+        && data.claimantName is string && data.claimantName.size() >= 2 && data.claimantName.size() <= 80
+        && data.claimantScholarNumber is string && data.claimantScholarNumber.size() >= 4 && data.claimantScholarNumber.size() <= 30
+        && data.proofMessage is string && data.proofMessage.size() >= 10 && data.proofMessage.size() <= 800
+        && data.handoffLocation is string && data.handoffLocation.size() >= 2 && data.handoffLocation.size() <= 120
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'recipientId', 'actorId', 'type', 'title', 'message', 'read', 'relatedItemId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'recipientId', 'actorId', 'type', 'title', 'message', 'read', 'relatedItemId', 'createdAt'
+        ])
+        && data.recipientId is string && isValidId(data.recipientId)
+        && data.actorId is string && isValidId(data.actorId)
+        && data.type in ['claim_received', 'claim_approved', 'claim_rejected']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 400
+        && data.read is bool
+        && data.relatedItemId is string && isValidId(data.relatedItemId)
+        && data.createdAt is timestamp;
+    }
+
+    function referencedItemExists(itemType, itemId) {
+      return (itemType == 'lost' && exists(/databases/$(database)/documents/lost_items/$(itemId)))
+        || (itemType == 'found' && exists(/databases/$(database)/documents/found_items/$(itemId)));
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Private Student Profiles (PII isolated strictly to owner)
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && isOwner(studentId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(studentId)
+        && request.auth.uid == studentId
+        && isValidStudent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(studentId)
+        && isOwner(studentId)
+        && isValidStudent(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'scholarNumber', 'branch', 'semester', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 2. Public-Safe Student Directory (Zero PII)
+    match /student_profiles/{studentId} {
+      allow get: if isValidId(studentId);
+      allow list: if isValidSemester(existing().semester);
+      allow create: if isVerifiedUser()
+        && isValidId(studentId)
+        && request.auth.uid == studentId
+        && isValidStudentProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(studentId)
+        && isOwner(studentId)
+        && isValidStudentProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'scholarNumber', 'branch', 'semester', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 3. Notes Catalog (Publicly browsable academic metadata, zero PII)
+    match /notes/{noteId} {
+      allow get: if isValidId(noteId);
+      allow list: if isValidSemester(existing().semester);
+      allow create: if isVerifiedUser()
+        && isValidId(noteId)
+        && isValidNote(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().downloadCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(noteId)
+        && isValidNote(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Any signed-in student increments download count by exactly 1
+          (incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount', 'updatedAt'])
+            && incoming().downloadCount == existing().downloadCount + 1)
+          ||
+          // Action 2: Owner updates descriptive metadata
+          (isVerifiedUser()
+            && existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'subject', 'tags', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(noteId)
+        && existing().authorId == request.auth.uid;
+    }
+
+    // 4. Note PDF Payloads (Single-document fetch only, atomic with notes/{noteId})
+    match /note_files/{noteId} {
+      allow get: if isValidId(noteId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(noteId)
+        && isValidNoteFile(incoming())
+        && incoming().noteId == noteId
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/notes/$(noteId));
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(noteId)
+        && existing().authorId == request.auth.uid;
+    }
+
+    // 5. Campus Lost Items (Zero PII)
+    match /lost_items/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if existing().status in ['open', 'recovered'];
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidLostItem(incoming())
+        && incoming().reporterId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidLostItem(incoming())
+        && existing().reporterId == request.auth.uid
+        && existing().status == 'open'
+        && incoming().reporterId == existing().reporterId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner marks lost item as recovered (terminal state)
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status == 'recovered')
+          ||
+          // Action 2: Owner edits open item description/location
+          (incoming().diff(existing()).affectedKeys().hasOnly(['description', 'location', 'claimInfo', 'updatedAt'])
+            && incoming().status == 'open')
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(itemId)
+        && existing().reporterId == request.auth.uid;
+    }
+
+    // 6. Campus Found Items (Zero PII)
+    match /found_items/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if existing().status in ['open', 'returned'];
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidFoundItem(incoming())
+        && incoming().reporterId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidFoundItem(incoming())
+        && existing().reporterId == request.auth.uid
+        && existing().status == 'open'
+        && incoming().reporterId == existing().reporterId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner marks found item as returned (terminal state)
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status == 'returned')
+          ||
+          // Action 2: Owner edits open item details
+          (incoming().diff(existing()).affectedKeys().hasOnly(['description', 'location', 'additionalInfo', 'updatedAt'])
+            && incoming().status == 'open')
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(itemId)
+        && existing().reporterId == request.auth.uid;
+    }
+
+    // 7. Student Bookmarks (Strictly Private)
+    match /bookmarks/{bookmarkId} {
+      allow get: if isSignedIn()
+        && isValidId(bookmarkId)
+        && existing().userId == request.auth.uid;
+      allow list: if isSignedIn()
+        && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(bookmarkId)
+        && isValidBookmark(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/notes/$(incoming().noteId));
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isValidId(bookmarkId)
+        && existing().userId == request.auth.uid;
+    }
+
+    // 8. Authenticated In-App Claim Requests (Strictly private to claimant and item owner)
+    match /claim_requests/{claimId} {
+      allow get: if isSignedIn()
+        && isValidId(claimId)
+        && (existing().claimantId == request.auth.uid || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (existing().claimantId == request.auth.uid || existing().ownerId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(claimId)
+        && isValidClaimRequest(incoming())
+        && incoming().claimantId == request.auth.uid
+        && incoming().claimantId != incoming().ownerId
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && referencedItemExists(incoming().itemType, incoming().itemId);
+      allow update: if isVerifiedUser()
+        && isValidId(claimId)
+        && isValidClaimRequest(incoming())
+        && existing().ownerId == request.auth.uid
+        && existing().status == 'pending'
+        && incoming().ownerId == existing().ownerId
+        && incoming().claimantId == existing().claimantId
+        && incoming().itemId == existing().itemId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().status in ['approved', 'rejected'];
+      allow delete: if isVerifiedUser()
+        && isValidId(claimId)
+        && existing().claimantId == request.auth.uid
+        && existing().status == 'pending';
+    }
+
+    // 9. Private In-App Notifications
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn()
+        && isValidId(notificationId)
+        && existing().recipientId == request.auth.uid;
+      allow list: if isSignedIn()
+        && existing().recipientId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().recipientId != request.auth.uid
+        && incoming().read == false
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && existing().recipientId == request.auth.uid
+        && incoming().recipientId == existing().recipientId
+        && incoming().actorId == existing().actorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        && incoming().read == true;
+      allow delete: if isSignedIn()
+        && isValidId(notificationId)
+        && existing().recipientId == request.auth.uid;
+    }
+  }
+}

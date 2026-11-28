@@ -1,0 +1,6 @@
+{
+  "name": "Campus Connect – IIIT Bhopal",
+  "description": "An interactive digital campus ecosystem for students of the Indian Institute of Information Technology Bhopal combining Student Notes Sharing and Campus Lost & Found.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
